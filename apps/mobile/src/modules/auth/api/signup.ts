@@ -1,5 +1,5 @@
 import { authClient } from "@/lib/auth";
-import { APP_SCHEME } from "@/lib/scheme";
+import { buildAppUrl } from "@/lib/scheme";
 
 export async function handleSignup(name: string, email: string, password: string) {
     const { error, data } = await authClient.signUp.email({
@@ -14,7 +14,7 @@ export async function handleSignup(name: string, email: string, password: string
         // this exact string unchanged on success, so baking our own flag into
         // it is how the screen tells "opened from a successful verification
         // link" apart from "just signed up, still waiting."
-        callbackURL: `${APP_SCHEME}://verify-email?verified=1`,
+        callbackURL: buildAppUrl("verify-email?verified=1"),
     });
 
     if (error) {

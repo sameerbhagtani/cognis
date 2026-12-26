@@ -1,16 +1,16 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { StyleSheet } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
-import { editorHtml } from "@cognis/editor-web";
 import type { EditorCommand, EditorEvent } from "@cognis/editor-web/protocol";
 
 import useTheme from "@/lib/theme/useTheme";
+import { EditorFrame } from "./EditorFrame";
+
+import type { EditorFrameHandle } from "./EditorFrame.types";
 
 export type CognisEditorHandle = {
     exec: (command: EditorCommand) => void;
     getContent: () => Promise<string>;
-    /** Drops focus inside the WebView - also what clears Android's selection handle. */
+    /** Drops focus inside the editor - also what clears Android's selection handle. */
     blur: () => void;
 };
 
@@ -33,52 +33,40 @@ export const CognisEditor = forwardRef<CognisEditorHandle, CognisEditorProps>(fu
 ) {
     const { themeMode } = useTheme();
 
-    const webviewRef = useRef<WebView>(null);
+    const frameRef = useRef<EditorFrameHandle>(null);
     const pendingGets = useRef(new Map<string, (content: string) => void>());
     const initialContentRef = useRef(initialContent);
     const [ready, setReady] = useState(false);
 
-    // Read once: it seeds the document before its scripts run, and changing it
-    // later would have no effect without a reload. Live switches go through
-    // setTheme below instead.
-    const initialThemeModeRef = useRef(themeMode);
-
-    function runJs(script: string) {
-        webviewRef.current?.injectJavaScript(`${script}; true;`);
-    }
-
     useEffect(() => {
-        if (ready)
-            runJs(`window.cognisEditor.setContent(${JSON.stringify(initialContentRef.current)})`);
+        if (ready) frameRef.current?.call("setContent", initialContentRef.current);
     }, [ready]);
 
     useEffect(() => {
-        if (ready) runJs(`window.cognisEditor.setReadOnly(${JSON.stringify(readOnly)})`);
+        if (ready) frameRef.current?.call("setReadOnly", readOnly);
     }, [ready, readOnly]);
 
     useEffect(() => {
-        if (ready) runJs(`window.cognisEditor.setTheme(${JSON.stringify(themeMode)})`);
+        if (ready) frameRef.current?.call("setTheme", themeMode);
     }, [ready, themeMode]);
 
     useImperativeHandle(ref, () => ({
         exec(command) {
-            runJs(`window.cognisEditor.exec(${JSON.stringify(command)})`);
+            frameRef.current?.call("exec", command);
         },
         getContent() {
             return new Promise((resolve) => {
                 const messageId = randomMessageId();
                 pendingGets.current.set(messageId, resolve);
-                runJs(`window.cognisEditor.getContent(${JSON.stringify(messageId)})`);
+                frameRef.current?.call("getContent", messageId);
             });
         },
         blur() {
-            runJs("window.cognisEditor.blur()");
+            frameRef.current?.call("blur");
         },
     }));
 
-    function handleMessage(event: WebViewMessageEvent) {
-        const message: EditorEvent = JSON.parse(event.nativeEvent.data);
-
+    function handleEvent(message: EditorEvent) {
         switch (message.type) {
             case "ready":
                 setReady(true);
@@ -98,27 +86,5 @@ export const CognisEditor = forwardRef<CognisEditorHandle, CognisEditorProps>(fu
         }
     }
 
-    return (
-        <WebView
-            ref={webviewRef}
-            source={{ html: editorHtml }}
-            // Runs ahead of the document's own scripts, which is what lets the
-            // editor's first paint already be the right palette rather than
-            // flashing the dark default on a light screen.
-            injectedJavaScriptBeforeContentLoaded={`window.__cognisTheme = ${JSON.stringify(
-                initialThemeModeRef.current,
-            )}; true;`}
-            onMessage={handleMessage}
-            style={styles.webview}
-            keyboardDisplayRequiresUserAction={false}
-            hideKeyboardAccessoryView
-        />
-    );
-});
-
-const styles = StyleSheet.create({
-    webview: {
-        flex: 1,
-        backgroundColor: "transparent",
-    },
+    return <EditorFrame ref={frameRef} initialTheme={themeMode} onEvent={handleEvent} />;
 });

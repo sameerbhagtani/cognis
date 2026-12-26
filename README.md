@@ -341,18 +341,19 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 Then fill in `apps/api/.env`:
 
-| Variable               | Notes                                              |
-| ---------------------- | -------------------------------------------------- |
-| `DATABASE_URL`         | Matches the Docker setup out of the box            |
-| `BETTER_AUTH_SECRET`   | Any long random string                             |
-| `BETTER_AUTH_URL`      | The API's own URL, `http://localhost:5000` locally |
-| `CLIENT_URL`           | Where the frontend runs, used for CORS             |
-| `OPENAI_API_KEY`       | Required for chat and search                       |
-| `BREVO_API_KEY`        | Required for verification and invite emails        |
-| `EMAIL_FROM_ADDRESS`   | The sender address                                 |
-| `EMAIL_FROM_NAME`      | The sender name                                    |
-| `TRASH_RETENTION_DAYS` | How long trashed items are kept, defaults to 30    |
-| `TRUST_PROXY_HOPS`     | Proxies in front of the API, `0` locally           |
+| Variable               | Notes                                                  |
+| ---------------------- | ------------------------------------------------------ |
+| `DATABASE_URL`         | Matches the Docker setup out of the box                |
+| `BETTER_AUTH_SECRET`   | Any long random string                                 |
+| `BETTER_AUTH_URL`      | The API's own URL, `http://localhost:5000` locally     |
+| `CLIENT_URL`           | The landing page's address, used for CORS              |
+| `WEB_APP_URL`          | The web app's address, `http://localhost:8082` locally |
+| `OPENAI_API_KEY`       | Required for chat and search                           |
+| `BREVO_API_KEY`        | Required for verification and invite emails            |
+| `EMAIL_FROM_ADDRESS`   | The sender address                                     |
+| `EMAIL_FROM_NAME`      | The sender name                                        |
+| `TRASH_RETENTION_DAYS` | How long trashed items are kept, defaults to 30        |
+| `TRUST_PROXY_HOPS`     | Proxies in front of the API, `0` locally               |
 
 `packages/database/.env` only needs `DATABASE_URL`, matching the one above.
 
@@ -402,6 +403,16 @@ Install the APK it produces, start Metro with `pnpm --filter @cognis/mobile dev`
 It installs as **Cognis (Dev)**, with its own package name and URL scheme, so it sits next to the released app instead of replacing it. `APP_VARIANT` in `apps/mobile/app.config.ts` is what separates the two.
 
 Changes to TypeScript reach the phone through Metro. A new build is only needed when something native changes: a native dependency, or the app config.
+
+### Running the web app
+
+The same code runs in a browser, with no build or Expo account needed. With the API running:
+
+```bash
+pnpm --filter @cognis/mobile web
+```
+
+Open `http://localhost:8082`. It talks to the API on `localhost:5000` whatever `apps/mobile/.env` says, because a browser only sends the session cookie when both are on the same host. It has its own port, so it can run alongside Metro for the phone.
 
 ### Useful commands
 

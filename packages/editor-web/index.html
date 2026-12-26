@@ -20,7 +20,9 @@
              * The package ships `padding-inline: 0.5rem` on the content, which
              * left every line sitting further left than the note title rendered
              * above this WebView by React Native. Matching the screen's own 16px
-             * gutter lines them up.
+             * gutter lines them up. It also centres the content under a width
+             * cap of its own, narrower than the one the screen already applies,
+             * which pushed it right of the title on anything wide.
              *
              * `html` is there for specificity, not effect: the package's own rule
              * has the same two classes and is injected into the head after this
@@ -28,6 +30,7 @@
              */
             html .atomic-cm-editor .cm-content {
                 padding-inline: 16px;
+                max-width: none;
             }
         </style>
         <!--

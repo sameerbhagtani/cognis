@@ -1,4 +1,4 @@
-/** Commands the RN host sends into the editor via injectJavaScript. */
+/** Formatting commands the host can ask the editor to run. */
 export type EditorCommand =
     | "bold"
     | "italic"
@@ -18,7 +18,17 @@ export type EditorCommand =
  */
 export type EditorTheme = "light" | "dark";
 
-/** Events the editor sends back to the RN host via postMessage. */
+/** What the editor puts on `window.cognisEditor` for its host to call. */
+export type EditorApi = {
+    setContent: (content: string) => void;
+    getContent: (messageId: string) => void;
+    setReadOnly: (readOnly: boolean) => void;
+    setTheme: (theme: EditorTheme) => void;
+    exec: (command: EditorCommand) => void;
+    blur: () => void;
+};
+
+/** Events the editor sends back to its host via postMessage. */
 export type EditorEvent =
     | { type: "ready" }
     | { type: "change"; payload: { content: string } }

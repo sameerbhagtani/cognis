@@ -1,6 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 
-import { authClient } from "@/lib/auth";
+import { getSessionCookie } from "@/lib/auth";
 
 type RoomAck = { ok: boolean; error?: string };
 
@@ -85,7 +85,8 @@ function keepSubscribed(created: Socket) {
  * `extraHeaders` only reaches the wire on React Native — engine.io-client
  * detects the environment and passes it straight into RN's WebSocket
  * `headers` option, something a browser's WebSocket API has no equivalent
- * for. That's also why `transports` is pinned to websocket: RN doesn't get
+ * for. A browser doesn't need one: it sends the cookie on the handshake
+ * itself. RN is also why `transports` is pinned to websocket: it doesn't get
  * the header through on the XHR-polling path the way a browser would.
  *
  * The cookie is read once, at connect time. A reconnect after a drop reuses
@@ -95,11 +96,11 @@ function keepSubscribed(created: Socket) {
  * changes.
  */
 async function createSocket(): Promise<Socket> {
-    const cookie = await authClient.getCookie();
+    const cookie = await getSessionCookie();
 
     const created = io(process.env.EXPO_PUBLIC_SERVER_URL, {
         transports: ["websocket"],
-        extraHeaders: { cookie },
+        extraHeaders: cookie ? { cookie } : undefined,
     });
 
     keepSubscribed(created);

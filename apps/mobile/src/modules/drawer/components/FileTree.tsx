@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { alertFailure } from "@/lib/alertFailure";
+import { alertFailure } from "@/lib/alert";
 import { collectSubtreeIds, useNotes, type TreeFolder, type TreeNode } from "@/lib/notes";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";

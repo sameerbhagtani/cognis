@@ -1,4 +1,6 @@
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+
+import { showAlert } from "./alert";
 
 const ALLOWED_LINK = /^(https?:\/\/|mailto:|tel:)./i;
 const EMAIL = /^[^\s/:@?#]+@[^\s/:@]+\.[^\s/:@]+$/;
@@ -30,13 +32,13 @@ export async function openLink(raw: string) {
     const link = resolveLink(raw);
 
     if (!link) {
-        Alert.alert("Can't open this link", `"${raw}" isn't a web, email or phone link.`);
+        showAlert("Can't open this link", `"${raw}" isn't a web, email or phone link.`);
         return;
     }
 
     try {
         await Linking.openURL(link);
     } catch {
-        Alert.alert("Can't open this link", `No app on this phone can open "${raw}".`);
+        showAlert("Can't open this link", `Nothing on this device can open "${raw}".`);
     }
 }

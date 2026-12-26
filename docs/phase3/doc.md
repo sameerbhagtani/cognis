@@ -121,6 +121,8 @@ An Obsidian-style live-preview markdown editor, purpose-built rather than adopte
 
 **Architecture.** A small bundled web app — CodeMirror 6 plus [`@atomic-editor/editor`](https://www.npmjs.com/package/@atomic-editor/editor) (MIT, actively maintained, vetted against the real npm registry metadata and its shipped type definitions rather than assumed) for the live-preview decorations — hosted inside `react-native-webview`. This is the same integration shape TenTap itself used (bundle a web editor, talk to it over a postMessage bridge), just pointed at CodeMirror instead of TipTap, and it's also literally how Obsidian's own mobile apps work: Live Preview is CodeMirror 6 in a WebView there too, chosen specifically because it's one of the only editors that performs well on mobile.
 
+The editor's document is hosted by `EditorFrame`: a WebView on a phone (`EditorFrame.tsx`) and an iframe in a browser (`EditorFrame.web.tsx`). The iframe is sandboxed without `allow-same-origin`, since anyone in the workspace can write a note and nothing in one should be able to act as its reader.
+
 `@atomic-editor/editor` exports plain CM6 `Extension` factories rather than only a React component, so we use just the pieces we need directly in our own `EditorState`, with no React runtime involved in the actual bundle:
 
 - `inlinePreview()` — the exact "raw markdown on the active line, rendered elsewhere" behavior.

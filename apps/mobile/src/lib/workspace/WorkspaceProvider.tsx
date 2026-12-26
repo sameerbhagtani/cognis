@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { ApiClientError } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { getSocket, useReconnect } from "@/lib/socket";
@@ -134,7 +134,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
             // always our own doing - and needs no announcement.
             if (!deleted || deleted.ownerId === userId) return;
 
-            Alert.alert("Workspace deleted", `${deleted.name} was deleted by its owner.`);
+            showAlert("Workspace deleted", `${deleted.name} was deleted by its owner.`);
         };
 
         const onMemberRemoved = (payload: { userId: string }) => {
@@ -143,7 +143,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
             const name = nameOf(activeId);
 
             void refresh();
-            Alert.alert(
+            showAlert(
                 "Removed from workspace",
                 `You no longer have access to ${name ?? "that workspace"}.`,
             );

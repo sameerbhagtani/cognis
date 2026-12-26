@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "expo-router";
 // actually hands to drawerContent.
 import type { DrawerContentComponentProps } from "expo-router/drawer";
 
-import { alertFailure } from "@/lib/alertFailure";
+import { alertFailure } from "@/lib/alert";
 import { useChats } from "@/lib/chat";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";

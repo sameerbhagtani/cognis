@@ -11,6 +11,7 @@ import notFoundHandler from "./shared/middlewares/notFoundHandler.js";
 import errorHandler from "./shared/middlewares/errorHandler.js";
 
 import env from "./shared/config/env.js";
+import { BROWSER_ORIGINS } from "./shared/config/origins.js";
 
 export default function createServerApplication(): Application {
     const app = express();
@@ -19,8 +20,10 @@ export default function createServerApplication(): Application {
 
     app.use(
         cors({
-            origin: env.CLIENT_URL,
+            origin: BROWSER_ORIGINS,
             credentials: true,
+            // Browsers hide it from a page on another origin unless told not to.
+            exposedHeaders: ["Retry-After"],
         }),
     );
 

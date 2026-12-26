@@ -1,10 +1,10 @@
 import { authClient } from "@/lib/auth";
-import { APP_SCHEME } from "@/lib/scheme";
+import { buildAppUrl } from "@/lib/scheme";
 
 export async function handleResendVerification(email: string) {
     const { error } = await authClient.sendVerificationEmail({
         email,
-        callbackURL: `${APP_SCHEME}://verify-email?verified=1`,
+        callbackURL: buildAppUrl("verify-email?verified=1"),
     });
 
     if (error) {

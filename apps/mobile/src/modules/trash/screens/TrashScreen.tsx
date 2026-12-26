@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 
-import { alertFailure } from "@/lib/alertFailure";
+import { alertFailure } from "@/lib/alert";
 import { ApiClientError } from "@/lib/api";
 import { CONTENT_MAX_WIDTH } from "@/lib/hooks/useLayout";
 import { useNotes } from "@/lib/notes";

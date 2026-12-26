@@ -1,13 +1,12 @@
 import { authClient } from "@/lib/auth";
-import { APP_SCHEME } from "@/lib/scheme";
+import { buildAppUrl } from "@/lib/scheme";
 
 export async function handleForgotPassword(email: string) {
-    // Points back into the app via its own URL scheme rather than a web
-    // route, since there isn't one — the @better-auth/expo plugin is what
-    // makes this land back on our own reset-password screen with a token.
+    // Better Auth appends the token to this, which is how it reaches our
+    // reset-password screen.
     const { error } = await authClient.requestPasswordReset({
         email,
-        redirectTo: `${APP_SCHEME}://reset-password`,
+        redirectTo: buildAppUrl("reset-password"),
     });
 
     if (error) {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { alertFailure } from "@/lib/alertFailure";
+import { alertFailure } from "@/lib/alert";
 import { useChats } from "@/lib/chat";
 import useTheme from "@/lib/theme/useTheme";
 import { deleteChat } from "@/modules/chat/api";

@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import {
-    ActivityIndicator,
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import { confirmDestructive } from "@/lib/alert";
 import { ApiClientError } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { CONTENT_MAX_WIDTH } from "@/lib/hooks/useLayout";
@@ -139,14 +132,12 @@ export default function WorkspaceSettings({ workspaceId }: { workspaceId: string
     }
 
     function confirmDelete() {
-        Alert.alert(
-            "Delete workspace?",
-            `"${workspace?.name}" and every note, folder and chat inside it will be deleted. This cannot be undone.`,
-            [
-                { text: "Cancel", style: "cancel" },
-                { text: "Delete", style: "destructive", onPress: () => void performDelete() },
-            ],
-        );
+        confirmDestructive({
+            title: "Delete workspace?",
+            message: `"${workspace?.name}" and every note, folder and chat inside it will be deleted. This cannot be undone.`,
+            confirmLabel: "Delete",
+            onConfirm: () => void performDelete(),
+        });
     }
 
     async function performDelete() {

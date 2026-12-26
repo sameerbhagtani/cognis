@@ -6,7 +6,7 @@ import { chatRoom, workspaceRoom } from "./events.js";
 import { setSocketServer } from "./emitter.js";
 
 import { auth } from "../lib/auth.js";
-import env from "../shared/config/env.js";
+import { BROWSER_ORIGINS } from "../shared/config/origins.js";
 import { RATE_LIMITS, rateLimitEnabled } from "../shared/config/rateLimit.js";
 import { getWorkspaceMembership } from "../shared/services/workspaceAccess.js";
 import { getChatForUser } from "../modules/chat/service.js";
@@ -66,7 +66,7 @@ function handleRoomRequest(
 
 export function createSocketServer(httpServer: HttpServer) {
     const io = new Server(httpServer, {
-        cors: { origin: env.CLIENT_URL, credentials: true },
+        cors: { origin: BROWSER_ORIGINS, credentials: true },
     });
 
     // Same session check as REST, reading the cookie off the handshake. Rejecting

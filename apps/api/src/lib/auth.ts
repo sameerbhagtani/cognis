@@ -5,12 +5,13 @@ import { expo } from "@better-auth/expo";
 import { db, schemas } from "@cognis/database";
 import { sendResetPasswordEmail, sendVerificationEmail } from "./email/index.js";
 import env from "../shared/config/env.js";
+import { BROWSER_ORIGINS } from "../shared/config/origins.js";
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, { provider: "pg", schema: schemas }),
     plugins: [expo()],
     trustedOrigins: [
-        env.CLIENT_URL,
+        ...BROWSER_ORIGINS,
         "cognis://",
         ...(env.NODE_ENV === "development"
             ? ["cognis-dev://", "exp://", "exp://**", "exp://192.168.*.*:*/**"]

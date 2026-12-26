@@ -15,6 +15,7 @@ x-app-env: &app-env
     PORT: 5000
     TRUST_PROXY_HOPS: 1
     CLIENT_URL: https://cognis.in
+    WEB_APP_URL: https://app.cognis.in
     BETTER_AUTH_URL: https://api.cognis.in
     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in deploy/.env}

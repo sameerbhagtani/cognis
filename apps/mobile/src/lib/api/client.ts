@@ -1,6 +1,6 @@
 import { create, type AxiosError } from "axios";
 
-import { authClient } from "@/lib/auth";
+import { getSessionCookie } from "@/lib/auth";
 import { ApiClientError } from "./ApiClientError";
 
 import type { ApiFailure } from "./types";
@@ -10,13 +10,16 @@ import type { ApiFailure } from "./types";
 // client has its own baseURL.
 export const api = create({
     baseURL: `${process.env.EXPO_PUBLIC_SERVER_URL}/api`,
+    // Browsers leave cookies off requests to another origin unless asked. React
+    // Native already defaults to this.
+    withCredentials: true,
 });
 
 // authClient's own fetch (used only for /api/auth/*) attaches the Better Auth
 // session automatically. Every other request needs the same session cookie
-// handed to it by hand — @better-auth/expo exposes it for exactly this.
+// handed to it by hand, except on web where the browser does it.
 api.interceptors.request.use(async (config) => {
-    const cookie = await authClient.getCookie();
+    const cookie = await getSessionCookie();
 
     if (cookie) config.headers.set("Cookie", cookie);
 

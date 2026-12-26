@@ -1,7 +1,8 @@
 import { useCallback } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 
+import { showAlert } from "@/lib/alert";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -28,14 +29,14 @@ export default function OpenWorkspace({ workspaceId }: { workspaceId: string }) 
                 if (cancelled) return;
 
                 if (!workspaces) {
-                    Alert.alert(
+                    showAlert(
                         "Couldn't open the workspace",
                         "Check your connection, then open the link again.",
                     );
                 } else if (workspaces.some((workspace) => workspace.id === workspaceId)) {
                     selectWorkspace(workspaceId);
                 } else {
-                    Alert.alert(
+                    showAlert(
                         "Workspace unavailable",
                         "It may have been deleted, or this account may not have access to it.",
                     );

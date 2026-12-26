@@ -16,19 +16,13 @@ import "@atomic-editor/editor/styles.css";
 
 import { runCommand } from "./commands";
 
-import type { EditorCommand, EditorEvent, EditorTheme } from "./protocol";
+import type { EditorApi, EditorEvent, EditorTheme } from "./protocol";
 
 declare global {
     interface Window {
+        /** Provided by the WebView on a phone, and by a stand-in on web. */
         ReactNativeWebView?: { postMessage: (message: string) => void };
-        cognisEditor: {
-            setContent: (content: string) => void;
-            getContent: (messageId: string) => void;
-            setReadOnly: (readOnly: boolean) => void;
-            setTheme: (theme: EditorTheme) => void;
-            exec: (command: EditorCommand) => void;
-            blur: () => void;
-        };
+        cognisEditor: EditorApi;
         /** Written by the host before this document's scripts run, so the first
          *  paint already uses the right palette. See index.html. */
         __cognisTheme?: EditorTheme;

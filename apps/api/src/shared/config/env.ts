@@ -10,7 +10,10 @@ const envSchema = z.object({
     // limits don't lump every user into one bucket.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 
+    // The landing page.
     CLIENT_URL: z.url(),
+    // The browser version of the app, built from apps/mobile.
+    WEB_APP_URL: z.url(),
     // Better Auth reads this one itself; we use it for links in our own emails.
     BETTER_AUTH_URL: z.url(),
     DATABASE_URL: z.url(),
