@@ -1,9 +1,10 @@
 import { authClient } from "@/lib/auth";
+import { APP_SCHEME } from "@/lib/scheme";
 
 export async function handleResendVerification(email: string) {
     const { error } = await authClient.sendVerificationEmail({
         email,
-        callbackURL: "cognis://verify-email?verified=1",
+        callbackURL: `${APP_SCHEME}://verify-email?verified=1`,
     });
 
     if (error) {

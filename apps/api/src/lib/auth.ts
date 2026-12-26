@@ -12,7 +12,9 @@ export const auth = betterAuth({
     trustedOrigins: [
         env.CLIENT_URL,
         "cognis://",
-        ...(env.NODE_ENV === "development" ? ["exp://", "exp://**", "exp://192.168.*.*:*/**"] : []),
+        ...(env.NODE_ENV === "development"
+            ? ["cognis-dev://", "exp://", "exp://**", "exp://192.168.*.*:*/**"]
+            : []),
     ],
     emailAndPassword: {
         enabled: true,

@@ -7,6 +7,10 @@
         "development": {
             "developmentClient": true,
             "distribution": "internal",
+            "pnpm": "12.3.4",
+            "env": {
+                "APP_VARIANT": "development"
+            },
             "android": {
                 "buildType": "apk"
             }
