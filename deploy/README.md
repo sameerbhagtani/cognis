@@ -2,6 +2,8 @@
 
 The whole production stack runs from `deploy/compose.yaml` on one server with Docker installed. Nothing else needs installing on the host.
 
+To run it from a machine at home instead, see [On a home server](#on-a-home-server).
+
 | Service    | What it is                                                         |
 | ---------- | ------------------------------------------------------------------ |
 | `web`      | Caddy. Serves `cognis.in`, proxies `api.cognis.in`, handles HTTPS  |
@@ -44,6 +46,48 @@ docker compose up -d --build
 ```
 
 Migrations run automatically before the API restarts.
+
+## On a home server
+
+The setup above expects a server with a public address and ports 80 and 443 free. `compose.home.yaml` adapts it for a machine at home that has neither:
+
+- A **Cloudflare Tunnel** carries `api.cognis.in` to the API, so the router needs no open ports. Cloudflare handles HTTPS, and Caddy doesn't run.
+- **Vercel** hosts the landing page, so `cognis.in` stays up when the home server is off.
+- The images are **built on another machine** and copied over, which spares a slow server the work.
+
+### Landing page
+
+Import the repository in Vercel with `apps/landing` as the root directory, then add `cognis.in` and `www.cognis.in` as domains. Every push to `main` redeploys it.
+
+`apps/landing/vercel.json` holds the `/download` redirect that the `Caddyfile` handles on a normal server. Change one and the other has to follow.
+
+### API
+
+1. On the server, make a folder holding `compose.yaml`, `compose.home.yaml` and a filled-in `.env`. Add this line to the `.env`, so plain `docker compose` commands use both files:
+
+    ```bash
+    COMPOSE_FILE=compose.yaml:compose.home.yaml
+    ```
+
+2. On the machine that builds, from the repository root:
+
+    ```bash
+    docker build --target api -t cognis-api .
+    docker build --target migrate -t cognis-migrate .
+    docker save cognis-api cognis-migrate | gzip | ssh user@server 'gunzip | docker load'
+    ```
+
+3. On the server, in that folder:
+
+    ```bash
+    docker compose up -d
+    ```
+
+4. In the Cloudflare dashboard, give the tunnel a public hostname: `api.cognis.in`, pointing at `http://localhost:5000`.
+
+To update, repeat steps 2 and 3, copying the compose files again if they changed.
+
+The API listens on `127.0.0.1` only, so the tunnel is the one way in. Keep it that way: `TRUST_PROXY_HOPS=1` relies on Cloudflare having written the last address in `X-Forwarded-For`. A request that arrives with a forged header still gets the right address from Express, while Better Auth sees two addresses, trusts neither, and puts it in one bucket shared by all such requests.
 
 ## Releasing the Android app
 

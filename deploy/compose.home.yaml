@@ -1,0 +1,40 @@
+# Changes to compose.yaml for a home server behind a Cloudflare Tunnel, with the
+# landing page hosted elsewhere. See "On a home server" in README.md.
+#
+# deploy/.env on that server names both files, so plain `docker compose`
+# commands pick this one up:
+#
+#   COMPOSE_FILE=compose.yaml:compose.home.yaml
+#
+# Images are built on another machine and copied over, so nothing here builds
+# or pulls the app. The memory limits keep it from starving whatever else the
+# server runs.
+
+services:
+    postgres:
+        mem_limit: 512m
+
+    migrate:
+        image: cognis-migrate
+        pull_policy: never
+        mem_limit: 512m
+
+    api:
+        pull_policy: never
+        mem_limit: 512m
+        # Loopback only, so the tunnel is the one way in. That is what makes
+        # TRUST_PROXY_HOPS=1 safe: Cloudflare puts the visitor's address last in
+        # X-Forwarded-For, and nobody can reach the API without going through it.
+        ports:
+            - "127.0.0.1:5000:5000"
+
+    worker:
+        mem_limit: 384m
+
+    purge:
+        mem_limit: 256m
+
+    # Cloudflare handles HTTPS and the landing page lives elsewhere, so Caddy
+    # has nothing left to do. A profile nobody turns on keeps it from starting.
+    web:
+        profiles: ["disabled"]
