@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 
 import { ApiClientError } from "@/lib/api";
 import { authClient } from "@/lib/auth";
-import { getSocket } from "@/lib/socket";
+import { getSocket, useReconnect } from "@/lib/socket";
 import { asyncStorage, STORAGE_KEYS } from "@/lib/storage";
 import { fetchWorkspaces } from "@/modules/workspace/api";
 import WorkspaceContext from "./WorkspaceContext";
@@ -49,6 +49,11 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
                 if (cancelled) return;
 
                 setError(describeError(err));
+
+                // The socket normally opens with the first workspace, and there
+                // isn't one yet. Opened here so its retrying notices the
+                // connection return, which refreshes the list below.
+                void getSocket();
             })
             .finally(() => {
                 if (!cancelled) setIsLoading(false);
@@ -73,6 +78,10 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
             setError(describeError(err));
         }
     }, []);
+
+    // A rename, a role change or a removal may have been announced while the
+    // connection was down.
+    useReconnect(() => void refresh());
 
     // Read inside socket handlers, which subscribe once per active workspace
     // and would otherwise close over the list as it was when they were set up.

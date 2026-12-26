@@ -6,3 +6,4 @@ export {
     leaveChat,
     disconnectSocket,
 } from "./client";
+export { useReconnect } from "./useReconnect";

@@ -15,7 +15,7 @@ import { useRouter } from "expo-router";
 import { ApiClientError } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { CONTENT_MAX_WIDTH } from "@/lib/hooks/useLayout";
-import { getSocket } from "@/lib/socket";
+import { getSocket, useReconnect } from "@/lib/socket";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";
 import { ActionSheet, PromptDialog, ScreenHeader, type SheetAction } from "@/modules/drawer";
@@ -113,6 +113,10 @@ export default function WorkspaceSettings({ workspaceId }: { workspaceId: string
             });
         };
     }, [isActive, loadMembers]);
+
+    useReconnect(() => {
+        if (isActive) void loadMembers();
+    });
 
     async function runMemberAction(action: () => Promise<void>) {
         setActionError(null);

@@ -7,6 +7,7 @@ import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace, WorkspaceProvider } from "@/lib/workspace";
 import { CustomDrawerContent } from "@/modules/drawer";
 import CreateWorkspace from "@/modules/workspace/screens/CreateWorkspace";
+import WorkspacesUnavailable from "@/modules/workspace/screens/WorkspacesUnavailable";
 
 export default function AppLayout() {
     return (
@@ -26,10 +27,13 @@ export default function AppLayout() {
  * A user with no workspaces gets the create screen in place of the app rather
  * than being navigated to it: there is nothing behind it to go back to, and the
  * shell swaps itself back in as soon as the list stops being empty.
+ *
+ * A list that failed to load is empty too, but says nothing about what the user
+ * has, so it must never be mistaken for having none.
  */
 function AppShell() {
     const { theme } = useTheme();
-    const { isLoading, workspaces } = useWorkspace();
+    const { isLoading, workspaces, error } = useWorkspace();
 
     if (isLoading) {
         return (
@@ -37,6 +41,10 @@ function AppShell() {
                 <ActivityIndicator color={theme.primary} />
             </View>
         );
+    }
+
+    if (workspaces.length === 0 && error) {
+        return <WorkspacesUnavailable message={error} />;
     }
 
     if (workspaces.length === 0) {

@@ -18,7 +18,7 @@ import { ApiClientError } from "@/lib/api";
 import { useDebouncedCallback } from "@/lib/hooks/useDebouncedCallback";
 import { CONTENT_MAX_WIDTH } from "@/lib/hooks/useLayout";
 import { useNotes } from "@/lib/notes";
-import { getSocket } from "@/lib/socket";
+import { getSocket, useReconnect } from "@/lib/socket";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";
 import { fetchNote, updateNote } from "@/modules/note/api";
@@ -33,6 +33,8 @@ const CONTENT_SAVE_DELAY_MS = 1500;
 const TITLE_SAVE_DELAY_MS = 800;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
+
+type NoteChanges = { title?: string; content?: string };
 
 type NoteUpdatedPayload = {
     id: string;
@@ -97,13 +99,25 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
     // stops that racing echo being mistaken for somebody else's edit.
     const savesInFlightRef = useRef(0);
 
+    // Edits sent but not yet confirmed. A save that fails leaves its edit here,
+    // so it can go out again on reconnect instead of waiting for another
+    // keystroke that may never come.
+    const unsavedRef = useRef<NoteChanges>({});
+
+    // The body as last loaded or typed, to tell whether a version fetched after
+    // a dropped connection holds anything this screen doesn't.
+    const contentRef = useRef("");
+
     const load = useCallback(async () => {
         try {
             const fetched = await fetchNote(noteId);
 
             setNote(fetched);
             setTitle(fetched.title);
+            contentRef.current = fetched.content ?? "";
             ownUpdatedAtRef.current = fetched.updatedAt;
+            // Reloading is choosing this version over any edit that didn't save.
+            unsavedRef.current = {};
             setLoadError(null);
             setChangedElsewhere(false);
         } catch (err) {
@@ -120,6 +134,7 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
 
                 setNote(fetched);
                 setTitle(fetched.title);
+                contentRef.current = fetched.content ?? "";
                 ownUpdatedAtRef.current = fetched.updatedAt;
             })
             .catch((err: unknown) => {
@@ -136,15 +151,23 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
     }, [noteId]);
 
     const save = useCallback(
-        async (changes: { title?: string; content?: string }) => {
+        async (changes: NoteChanges) => {
             setSaveState("saving");
             savesInFlightRef.current += 1;
+            unsavedRef.current = { ...unsavedRef.current, ...changes };
 
             try {
                 const updated = await updateNote(noteId, changes);
 
                 ownUpdatedAtRef.current = updated.updatedAt;
                 if (changes.title !== undefined) titleDirtyRef.current = false;
+
+                // Only what this save carried, and only if nothing newer has
+                // been typed over it since.
+                const { title: savedTitle, content: savedContent } = changes;
+                const unsaved = unsavedRef.current;
+                if (unsaved.title === savedTitle) delete unsaved.title;
+                if (unsaved.content === savedContent) delete unsaved.content;
 
                 applyNotePatch(noteId, { title: updated.title, updatedAt: updated.updatedAt });
                 setSaveState("saved");
@@ -213,6 +236,42 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
         };
     }, [noteId]);
 
+    // Whatever happened to this note while the connection was down went unheard,
+    // in both directions: edits made here may not have saved, and edits made
+    // elsewhere weren't announced.
+    async function catchUp() {
+        if (!note) {
+            await load();
+            return;
+        }
+
+        // Ours go first. The backend is last-write-wins, so sending them is all
+        // the reconciling there is.
+        const { title: unsavedTitle, content: unsavedContent } = unsavedRef.current;
+
+        if (unsavedTitle !== undefined || unsavedContent !== undefined) {
+            await save({ ...unsavedRef.current });
+            return;
+        }
+
+        try {
+            const fetched = await fetchNote(noteId);
+
+            if (fetched.updatedAt === ownUpdatedAtRef.current) return;
+            if (savesInFlightRef.current > 0) return;
+
+            ownUpdatedAtRef.current = fetched.updatedAt;
+
+            if (!titleDirtyRef.current) setTitle(fetched.title);
+            if ((fetched.content ?? "") !== contentRef.current) setChangedElsewhere(true);
+        } catch {
+            // Nothing to show for it: the note on screen is still the latest one
+            // known, and a deleted note is handled by its absence from the list.
+        }
+    }
+
+    useReconnect(() => void catchUp());
+
     // Same as the spike screen: the drawer opening over a focused editor has to
     // clear both the keyboard and Android's selection handle.
     useEffect(() => {
@@ -227,6 +286,11 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
         titleDirtyRef.current = true;
 
         if (next.trim().length > 0) scheduleTitleSave(next.trim());
+    }
+
+    function onChangeContent(next: string) {
+        contentRef.current = next;
+        scheduleContentSave(next);
     }
 
     async function reload() {
@@ -328,7 +392,7 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
                         ref={editorRef}
                         initialContent={note.content ?? ""}
                         readOnly={readOnly}
-                        onChange={scheduleContentSave}
+                        onChange={onChangeContent}
                     />
                 </View>
             </SafeAreaView>

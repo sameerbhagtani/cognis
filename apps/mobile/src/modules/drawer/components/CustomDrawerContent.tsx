@@ -33,7 +33,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const pathname = usePathname();
-    const { activeWorkspace, isLoading, error, refresh, selectWorkspace } = useWorkspace();
+    const { activeWorkspace, isLoading, selectWorkspace } = useWorkspace();
     const { refresh: refreshChats } = useChats();
 
     const styles = createStyles(theme, insets);
@@ -88,13 +88,6 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
             <View style={styles.middle}>
                 {isLoading ? (
                     <Text style={styles.placeholder}>Loading…</Text>
-                ) : error ? (
-                    <View style={styles.centered}>
-                        <Text style={styles.error}>{error}</Text>
-                        <Text style={styles.retry} onPress={() => void refresh()}>
-                            Try again
-                        </Text>
-                    </View>
                 ) : mode === "notes" ? (
                     <FileTree
                         ref={treeRef}
@@ -204,28 +197,11 @@ function createStyles(theme: Theme, insets: EdgeInsets) {
         createButton: {
             padding: 6,
         },
-        centered: {
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: 24,
-            gap: 8,
-        },
         placeholder: {
             fontSize: 14,
             color: theme.foreground,
             opacity: 0.5,
             textAlign: "center",
-        },
-        error: {
-            fontSize: 14,
-            color: theme.danger,
-            textAlign: "center",
-        },
-        retry: {
-            fontSize: 14,
-            fontWeight: "600",
-            color: theme.primary,
         },
     });
 }

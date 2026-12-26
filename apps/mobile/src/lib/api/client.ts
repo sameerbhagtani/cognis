@@ -29,7 +29,7 @@ api.interceptors.response.use(
     (response) => response,
     (error: AxiosError<ApiFailure>) => {
         if (!error.response) {
-            return Promise.reject(new ApiClientError(0, "Network error — check your connection"));
+            return Promise.reject(new ApiClientError(0, "Network error. Check your connection."));
         }
 
         const { status, data, headers } = error.response;

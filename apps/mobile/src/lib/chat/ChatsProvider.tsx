@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ApiClientError } from "@/lib/api";
+import { useReconnect } from "@/lib/socket";
 import { useWorkspace } from "@/lib/workspace";
 import { fetchChats } from "@/modules/chat/api";
 
@@ -24,6 +25,11 @@ type Loaded = {
 
 const NO_CHATS: Chat[] = [];
 
+/** A refetch can finish after the user has switched away, and is then too late. */
+function isForAnotherWorkspace(current: Loaded | null, workspaceId: string): boolean {
+    return current !== null && current.workspaceId !== workspaceId;
+}
+
 function describeError(err: unknown): string {
     return err instanceof ApiClientError ? err.message : "Could not load your chats";
 }
@@ -43,11 +49,25 @@ export default function ChatsProvider({ children }: { children: ReactNode }) {
         if (!workspaceId) return;
 
         try {
-            setLoaded({ workspaceId, chats: await fetchChats(workspaceId), error: null });
+            const nextChats = await fetchChats(workspaceId);
+
+            setLoaded((current) =>
+                isForAnotherWorkspace(current, workspaceId)
+                    ? current
+                    : { workspaceId, chats: nextChats, error: null },
+            );
         } catch (err) {
-            setLoaded({ workspaceId, chats: NO_CHATS, error: describeError(err) });
+            // Keeps what's already on screen, for the same reason notes do: an
+            // emptied list would close the open conversation as if deleted.
+            setLoaded((current) =>
+                isForAnotherWorkspace(current, workspaceId) || current?.error === null
+                    ? current
+                    : { workspaceId, chats: NO_CHATS, error: describeError(err) },
+            );
         }
     }, [workspaceId]);
+
+    useReconnect(() => void refresh());
 
     useEffect(() => {
         if (!workspaceId) return;

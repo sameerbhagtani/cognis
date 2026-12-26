@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ApiClientError } from "@/lib/api";
-import { getSocket, joinWorkspace, leaveWorkspace } from "@/lib/socket";
+import { getSocket, joinWorkspace, leaveWorkspace, useReconnect } from "@/lib/socket";
 import { useWorkspace } from "@/lib/workspace";
 import { fetchFolders, fetchNotes } from "@/modules/note/api";
 import NotesContext from "./NotesContext";
@@ -40,6 +40,11 @@ type Loaded = {
 // Stable identities, so deriving "nothing loaded yet" doesn't churn the memo.
 const NO_FOLDERS: Folder[] = [];
 const NO_NOTES: Note[] = [];
+
+/** A refetch can finish after the user has switched away, and is then too late. */
+function isForAnotherWorkspace(current: Loaded | null, workspaceId: string): boolean {
+    return current !== null && current.workspaceId !== workspaceId;
+}
 
 function describeError(err: unknown): string {
     return err instanceof ApiClientError ? err.message : "Could not load this workspace's notes";
@@ -82,16 +87,28 @@ export default function NotesProvider({ children }: { children: ReactNode }) {
                 fetchNotes(workspaceId),
             ]);
 
-            setLoaded({ workspaceId, folders: nextFolders, notes: nextNotes, error: null });
+            setLoaded((current) =>
+                isForAnotherWorkspace(current, workspaceId)
+                    ? current
+                    : { workspaceId, folders: nextFolders, notes: nextNotes, error: null },
+            );
         } catch (err) {
-            setLoaded({
-                workspaceId,
-                folders: NO_FOLDERS,
-                notes: NO_NOTES,
-                error: describeError(err),
-            });
+            // Keeps what's already on screen. Emptying the list would read as
+            // every note having been deleted, and close the one being edited.
+            setLoaded((current) =>
+                isForAnotherWorkspace(current, workspaceId) || current?.error === null
+                    ? current
+                    : {
+                          workspaceId,
+                          folders: NO_FOLDERS,
+                          notes: NO_NOTES,
+                          error: describeError(err),
+                      },
+            );
         }
     }, [workspaceId]);
+
+    useReconnect(() => void refresh());
 
     useEffect(() => {
         if (!workspaceId) return;
