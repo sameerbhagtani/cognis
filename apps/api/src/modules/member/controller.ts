@@ -38,6 +38,7 @@ export async function addMember(req: Request<WorkspaceParams>, res: Response) {
     if (workspace) {
         sendWorkspaceInviteEmail({
             to: user.email,
+            workspaceId,
             workspaceName: workspace.name,
             invitedByName: req.user.name,
             role,

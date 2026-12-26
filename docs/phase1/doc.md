@@ -384,9 +384,3 @@ On a container platform use its own scheduler — a Kubernetes `CronJob`, a Rail
 Send the output somewhere you will actually read. A skipped folder is reported on stdout, and that is the only signal that something in the trash is stuck.
 
 **Why the job cannot simply delete every expired folder.** Deleting a folder cascades to its whole subtree, expired or not. Today a row can only be trashed at or before its parent, so an expired folder's subtree is always expired too — but that holds because of how restore behaves, not because anything enforces it. Since this is the only irreversible operation in the system, the job checks each expired folder's subtree first, and skips and reports any that still holds a live or recently trashed row. It purges on a later run once the rest expires.
-
----
-
-## Open questions
-
-- The workspace invite email links to `CLIENT_URL` rather than straight to the workspace, because no frontend routes exist yet to link into. Worth replacing with a deep link once they do.

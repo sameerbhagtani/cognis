@@ -180,7 +180,7 @@ Handled by Better Auth at `ALL /api/auth/*`. This covers sign up, sign in, sign 
 | PATCH  | `/workspaces/:workspaceId/members/:memberId` | owner  | Change role                          |
 | DELETE | `/workspaces/:workspaceId/members/:memberId` | owner  | Remove from the workspace            |
 
-Invited people receive an email. The workspace owner cannot change or remove their own membership.
+Invited people receive an email with a link that opens the workspace in the app. The workspace owner cannot change or remove their own membership.
 
 ### Folders
 

@@ -63,6 +63,7 @@ type WorkspaceInvite = {
     invitedByName: string;
     role: string;
     url: string;
+    downloadUrl: string;
 };
 
 export function workspaceInviteEmail({
@@ -70,6 +71,7 @@ export function workspaceInviteEmail({
     invitedByName,
     role,
     url,
+    downloadUrl,
 }: WorkspaceInvite): EmailTemplate {
     const roleNote =
         role === "viewer"
@@ -86,6 +88,7 @@ export function workspaceInviteEmail({
                 <p><strong>${escapeHtml(invitedByName)}</strong> added you to <strong>${escapeHtml(workspaceName)}</strong> as ${escapeHtml(role)}.</p>
                 <p>${roleNote}</p>
                 <p><a href="${url}" style="color: #2563eb;">Open Cognis</a></p>
+                <p>The link opens the app. Don't have it on this device? <a href="${downloadUrl}" style="color: #2563eb;">Get it here</a>.</p>
             `,
             "You're receiving this because someone added you to their workspace. If that wasn't expected, ask them to remove you.",
         ),

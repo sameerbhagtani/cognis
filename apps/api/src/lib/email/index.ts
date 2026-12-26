@@ -18,6 +18,7 @@ export async function sendVerificationEmail(to: string, url: string) {
 
 type WorkspaceInviteInput = {
     to: string;
+    workspaceId: string;
     workspaceName: string;
     invitedByName: string;
     role: string;
@@ -34,17 +35,24 @@ type WorkspaceInviteInput = {
  */
 export function sendWorkspaceInviteEmail({
     to,
+    workspaceId,
     workspaceName,
     invitedByName,
     role,
 }: WorkspaceInviteInput) {
-    const url = env.CLIENT_URL;
+    const url = `${env.BETTER_AUTH_URL}/api/open/workspace/${workspaceId}`;
 
     if (env.NODE_ENV === "development") {
-        console.log(`[dev] Workspace invite for ${to}: ${workspaceName} as ${role}`);
+        console.log(`[dev] Workspace invite for ${to}: ${workspaceName} as ${role}: ${url}`);
     }
 
-    const { subject, html } = workspaceInviteEmail({ workspaceName, invitedByName, role, url });
+    const { subject, html } = workspaceInviteEmail({
+        workspaceName,
+        invitedByName,
+        role,
+        url,
+        downloadUrl: env.CLIENT_URL,
+    });
 
     void sendEmail({ to, subject, html }).catch((err) => {
         console.error(`failed to send workspace invite email to ${to}`, err);

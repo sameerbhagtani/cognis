@@ -8,6 +8,9 @@ export type WorkspaceContextType = {
     /** Set when the workspace list itself failed to load. */
     error: string | null;
     selectWorkspace: (workspaceId: string) => void;
-    /** Refetches the list - call after creating one, or after a failed load. */
-    refresh: () => Promise<void>;
+    /**
+     * Refetches the list - call after creating one, or after a failed load.
+     * Resolves to the new list, or null if it couldn't be fetched.
+     */
+    refresh: () => Promise<Workspace[] | null>;
 };

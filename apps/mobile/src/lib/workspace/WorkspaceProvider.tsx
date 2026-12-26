@@ -74,9 +74,18 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
             setWorkspaces(list);
             setActiveId((current) => resolveActiveId(list, current));
             setError(null);
+
+            return list;
         } catch (err) {
             setError(describeError(err));
+
+            return null;
         }
+    }, []);
+
+    const selectWorkspace = useCallback((workspaceId: string) => {
+        setActiveId(workspaceId);
+        void asyncStorage.setItem(STORAGE_KEYS.activeWorkspaceId, workspaceId);
     }, []);
 
     // A rename, a role change or a removal may have been announced while the
@@ -170,21 +179,17 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
         };
     }, [activeId, userId, refresh]);
 
-    const value = useMemo(() => {
-        function selectWorkspace(workspaceId: string) {
-            setActiveId(workspaceId);
-            void asyncStorage.setItem(STORAGE_KEYS.activeWorkspaceId, workspaceId);
-        }
-
-        return {
+    const value = useMemo(
+        () => ({
             workspaces,
             activeWorkspace: workspaces.find((workspace) => workspace.id === activeId) ?? null,
             isLoading,
             error,
             selectWorkspace,
             refresh,
-        };
-    }, [workspaces, activeId, isLoading, error, refresh]);
+        }),
+        [workspaces, activeId, isLoading, error, selectWorkspace, refresh],
+    );
 
     return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

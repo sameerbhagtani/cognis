@@ -11,6 +11,8 @@ const envSchema = z.object({
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 
     CLIENT_URL: z.url(),
+    // Better Auth reads this one itself; we use it for links in our own emails.
+    BETTER_AUTH_URL: z.url(),
     DATABASE_URL: z.url(),
 
     BREVO_API_KEY: z.string().min(1),

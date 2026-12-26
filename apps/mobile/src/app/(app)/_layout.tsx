@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useSegments } from "expo-router";
 import { Drawer } from "expo-router/drawer";
 
 import { ChatsProvider } from "@/lib/chat";
@@ -33,7 +35,18 @@ export default function AppLayout() {
  */
 function AppShell() {
     const { theme } = useTheme();
-    const { isLoading, workspaces, error } = useWorkspace();
+    const { isLoading, workspaces, error, refresh } = useWorkspace();
+    const segments: string[] = useSegments();
+
+    // Someone who just signed up is on the create screen when their first invite
+    // arrives. The drawer isn't rendered there, so neither is the screen its link
+    // leads to. Refreshing brings the drawer in, which then opens that screen.
+    const isInviteWaiting =
+        !isLoading && workspaces.length === 0 && segments.includes("open-workspace");
+
+    useEffect(() => {
+        if (isInviteWaiting) void refresh();
+    }, [isInviteWaiting, refresh]);
 
     if (isLoading) {
         return (
@@ -67,6 +80,7 @@ function AppShell() {
             <Drawer.Screen name="settings" options={{ title: "Settings" }} />
             <Drawer.Screen name="workspace/[workspaceId]" options={{ title: "Workspace" }} />
             <Drawer.Screen name="create-workspace" options={{ title: "New workspace" }} />
+            <Drawer.Screen name="open-workspace/[workspaceId]" options={{ title: "Workspace" }} />
         </Drawer>
     );
 }
