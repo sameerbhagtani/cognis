@@ -2,6 +2,7 @@ import { useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { alertFailure } from "@/lib/alertFailure";
 import { useChats } from "@/lib/chat";
 import useTheme from "@/lib/theme/useTheme";
 import { deleteChat } from "@/modules/chat/api";
@@ -22,7 +23,12 @@ export function ChatList({ onOpenChat }: ChatListProps) {
     const [menuFor, setMenuFor] = useState<Chat | null>(null);
 
     async function remove(chat: Chat) {
-        await deleteChat(chat.id);
+        try {
+            await deleteChat(chat.id);
+        } catch (err) {
+            alertFailure("Couldn't delete the chat", err);
+        }
+
         await refresh();
     }
 

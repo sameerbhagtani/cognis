@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "expo-router";
 // actually hands to drawerContent.
 import type { DrawerContentComponentProps } from "expo-router/drawer";
 
+import { alertFailure } from "@/lib/alertFailure";
 import { useChats } from "@/lib/chat";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";
@@ -74,11 +75,15 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
     async function startChat() {
         if (!activeWorkspace) return;
 
-        const chat = await createChat(activeWorkspace.id);
+        try {
+            const chat = await createChat(activeWorkspace.id);
 
-        await refreshChats();
-        closeDrawer();
-        router.push({ pathname: "/chat/[chatId]", params: { chatId: chat.id } });
+            await refreshChats();
+            closeDrawer();
+            router.push({ pathname: "/chat/[chatId]", params: { chatId: chat.id } });
+        } catch (err) {
+            alertFailure("Couldn't start a chat", err);
+        }
     }
 
     return (

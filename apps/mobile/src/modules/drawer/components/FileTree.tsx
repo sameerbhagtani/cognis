@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useState } from "react";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { alertFailure } from "@/lib/alertFailure";
 import { collectSubtreeIds, useNotes, type TreeFolder, type TreeNode } from "@/lib/notes";
 import useTheme from "@/lib/theme/useTheme";
 import { useWorkspace } from "@/lib/workspace";
@@ -112,8 +113,12 @@ export const FileTree = forwardRef<FileTreeHandle, FileTreeProps>(function FileT
     }
 
     async function remove(node: TreeNode) {
-        if (node.kind === "folder") await deleteFolder(node.id);
-        else await deleteNote(node.id);
+        try {
+            if (node.kind === "folder") await deleteFolder(node.id);
+            else await deleteNote(node.id);
+        } catch (err) {
+            alertFailure(`Couldn't delete the ${node.kind}`, err);
+        }
 
         await refresh();
     }
@@ -126,8 +131,15 @@ export const FileTree = forwardRef<FileTreeHandle, FileTreeProps>(function FileT
     }
 
     async function move(node: TreeNode, destinationId: string | null) {
-        if (node.kind === "folder") await updateFolder(node.id, { parentFolderId: destinationId });
-        else await updateNote(node.id, { folderId: destinationId });
+        try {
+            if (node.kind === "folder") {
+                await updateFolder(node.id, { parentFolderId: destinationId });
+            } else {
+                await updateNote(node.id, { folderId: destinationId });
+            }
+        } catch (err) {
+            alertFailure(`Couldn't move the ${node.kind}`, err);
+        }
 
         await refresh();
     }

@@ -9,6 +9,7 @@ import {
     View,
 } from "react-native";
 
+import { ApiClientError } from "@/lib/api";
 import useTheme from "@/lib/theme/useTheme";
 
 import type { Theme } from "@cognis/types";
@@ -40,6 +41,7 @@ export function PromptDialog({
     const inputRef = useRef<TextInput>(null);
     const [value, setValue] = useState(initialValue);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const trimmed = value.trim();
     const canSubmit = trimmed.length > 0 && !isSubmitting;
@@ -48,9 +50,14 @@ export function PromptDialog({
         if (!canSubmit) return;
 
         setIsSubmitting(true);
+        setError(null);
+
+        // A failure leaves the dialog open, so the name isn't lost with it.
         try {
             await onConfirm(trimmed);
             onClose();
+        } catch (err) {
+            setError(err instanceof ApiClientError ? err.message : "That didn't work");
         } finally {
             setIsSubmitting(false);
         }
@@ -93,6 +100,8 @@ export function PromptDialog({
                         onSubmitEditing={() => void submit()}
                         style={styles.input}
                     />
+
+                    {error && <Text style={styles.error}>{error}</Text>}
 
                     <View style={styles.actions}>
                         <Pressable onPress={onClose} style={styles.cancel}>
@@ -156,6 +165,10 @@ function createStyles(theme: Theme) {
             fontSize: 16,
             color: theme.foreground,
             backgroundColor: theme.inputBg,
+        },
+        error: {
+            fontSize: 13,
+            color: theme.danger,
         },
         actions: {
             flexDirection: "row",
