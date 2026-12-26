@@ -195,10 +195,10 @@ The fix is to write the value with a subquery against the note itself, under the
 
 1. Check the user is a member of the workspace, and owns the chat.
 2. Check they have budget left.
-3. Embed the question.
-4. Gather context.
+3. Save the question.
+4. Gather context, which in a large workspace means embedding the question and searching.
 5. Call the model, streaming tokens out as they arrive.
-6. Save both messages, and record what it cost.
+6. Save the answer with the notes it used, and record what it cost.
 
 ### Gathering context
 
@@ -212,7 +212,7 @@ A 1.05M context window means almost any workspace would _fit_. That is not the c
 
 ### The note index
 
-**Every request includes a list of the workspace's live notes** — id, title, last updated — regardless of which strategy is used.
+**Every request includes the title of every live note in the workspace**, regardless of which strategy is used.
 
 This is cheap, since titles are capped at 50 characters, and it fixes the most annoying failure of pure search: being told "I don't see anything about that" when a note plainly exists but did not rank highly. With the index present, the model can say "you have a note called _Deployment checklist_, shall I look at it?"
 
@@ -258,8 +258,9 @@ On the **inline** path it holds every note in full, so offering to "look at" one
 OpenAI charges less for input it has seen before, but only when the _beginning_ of the prompt matches. So the prompt is built stable-first:
 
 ```
-[ system prompt ][ note index ]            ← changes rarely, cacheable
-[ retrieved chunks ][ history ][ question ] ← changes every message
+[ system prompt ][ note index ][ inlined notes ]  ← changes rarely, cacheable
+[ history ]                                       ← only grows
+[ retrieved chunks ][ question ]                  ← changes every message
 ```
 
 Putting the question first, or mixing the stable and variable parts together, means nothing matches and the discount is lost. It costs nothing to build it in this order from the start and is irritating to retrofit. The exact caching rules get verified against the SDK before this is relied upon.
@@ -276,7 +277,25 @@ So retrieval lives in a single function that carries the workspace condition, an
 
 ### Citations
 
-An assistant message stores the ids of notes its answer drew on, so the client can link to them. The ids are a plain array rather than foreign keys, because a cited note may later be deleted and the message should survive that. Clients handle a missing note gracefully.
+An assistant message stores the ids of the notes its answer drew on, so the client can link to them.
+
+**The model says which those are.** What it was _given_ is a poor stand-in: the inline path gives it everything, and a search always returns its nearest chunks whether or not any of them are near. That was the first version, and it listed every note in a small workspace under every answer.
+
+So notes are numbered in the prompt, and the model ends its reply with a line naming the ones it used:
+
+```
+Bake it at 250°C.
+<<sources: 1>>
+```
+
+The line is taken out as the reply streams, holding back any text that might be the start of one, so clients never see it. The numbers become note ids, and any that match nothing are ignored.
+
+- **At the end, not the start**, so it describes the answer actually written rather than predicting one. The cost is that an answer cut off by the length limit loses the line and cites nothing, which beats citing the wrong thing.
+- **Numbers, not titles**, because two notes can share a title.
+- **Plain text, not structured output.** The answer is streamed as it is written, and streaming JSON means parsing it half-finished. Worth switching if a reply ever has to carry more than its sources.
+- **It is still the model's own account.** It can be wrong; nothing checks it against the answer.
+
+The ids are a plain array rather than foreign keys, because a cited note may later be deleted and the message should survive that. Clients handle a missing note gracefully.
 
 ---
 
@@ -458,7 +477,7 @@ Only the secret. Model ids are constants in config, not environment variables �
 
 ### A second background process
 
-Phase 1 introduced one scheduled job, the trash purge. Phase 2 adds the embedding worker. **Nothing starts either one for you.** `pnpm start` runs the server and only the server.
+Phase 1 introduced one scheduled job, the trash purge. Phase 2 adds the embedding worker. **The server starts neither.** `pnpm start` runs the server and only the server; the stack in `deploy/` runs each in its own container.
 
 Unlike the purge job, the embedding worker is not a one-shot run on a timer — it is a long-running loop that polls for stale notes. On a container platform it is a second always-on service. Running more than one is safe — the per-note row lock and the content hash between them make a duplicate attempt free — but it adds contention rather than throughput. Run one.
 

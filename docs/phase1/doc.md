@@ -346,33 +346,28 @@ Restoring a trash batch spends from this bucket too, but from inside the handler
 
 ## Operations
 
-### Deploying behind a proxy — not optional
+### Running behind a proxy
 
-Both limiters key on the client's address. Behind any proxy, load balancer or CDN, the address a Node server sees is the proxy's, so **every request looks like it came from the same client.**
+Both limiters key on the client's address. Behind any proxy, load balancer or CDN, the address a Node server sees is the proxy's, so left unconfigured **every request looks like it came from the same client**: our IP guard becomes one 600-a-minute budget shared by everyone, and Better Auth falls back to one shared bucket per path, which makes sign-in 3 attempts per 10 seconds for the entire user base.
 
-Left unconfigured:
+Trusting the forwarded header outright is worse. `X-Forwarded-For` is client-supplied, so an attacker gets a fresh bucket per request and bypasses the limit entirely — or pins the header to someone else's address and gets _that person_ throttled.
 
-- Our IP guard becomes a single 600-a-minute budget shared by everyone.
-- Better Auth is worse. Unable to resolve a trusted address, it falls back to one shared bucket per path, making sign-in **3 attempts per 10 seconds for the entire user base**. Because its window only resets after a full window of silence, a moderately busy deployment would never be quiet long enough to reset it. **Sign-in would stop working**, and nothing about the symptom points at rate limiting.
+The two resolve the address independently, so both have to be right:
 
-The obvious fix is worse than the problem. Trusting the forwarded header outright hands the key to the caller: `X-Forwarded-For` is client-supplied, so an attacker gets a fresh bucket per request and bypasses the limit entirely — or pins the header to someone else's address and gets _that person_ throttled.
+- **Ours, through Express.** `TRUST_PROXY_HOPS` is the number of proxies in front of the app, passed to `app.set("trust proxy", …)`. It defaults to `0`, and `deploy/compose.yaml` sets it to `1` for Caddy.
+- **Better Auth, on its own.** With nothing configured it accepts `X-Forwarded-For` only when it holds a single address, and refuses a longer chain because it cannot tell which entry to believe. Caddy discards whatever the client sent and writes the one address it saw, so this works as it stands.
 
-What is needed is a narrow value: either the number of proxy hops in front of the app, or the specific proxy addresses. It has to be set in **both** places, because the two resolve the address independently:
+**That holds for exactly one proxy.** Adding a second, such as turning on Cloudflare's proxying for `api.cognis.in`, makes Caddy see Cloudflare's address in place of the client's, and everyone arriving through the same Cloudflare server shares a bucket again. Before doing that, Caddy needs Cloudflare's ranges in `trusted_proxies`, `TRUST_PROXY_HOPS` has to go up to match, and Better Auth needs `advanced.ipAddress.trustedProxies`.
 
-- Express, for our limiters — `app.set("trust proxy", <hops or CIDR>)`
-- Better Auth, for its own — `advanced.ipAddress.ipAddressHeaders` / `trustedProxies`
-
-Configure one and not the other and one limiter works while the other does not.
-
-Neither is set today, because the right value depends on a deployment topology that has not been chosen. Better Auth logs a warning the first time it cannot resolve an address — that is the signal to watch for on the first deploy.
+If Better Auth ever cannot resolve an address it logs a warning once, starting "Rate limiting could not determine a client IP". That is the signal to look for.
 
 ### The purge job
 
-Folders and notes past `TRASH_RETENTION_DAYS` (default 30) are deleted permanently by a scheduled job. **Nothing starts it for you.** `pnpm start` runs the server and only the server, so on a fresh deploy the trash grows forever until something external runs the job.
+Folders and notes past `TRASH_RETENTION_DAYS` (default 30) are deleted permanently by a scheduled job. **The server does not start it.** `pnpm start` runs the server and only the server. The stack in `deploy/` runs it daily from its own `purge` container; deployed any other way, the trash grows forever until something external runs the job.
 
 That is the cost of keeping it out of the API process, and it is deliberate: a timer inside the server fires once per instance, so two instances would run concurrent purges over the same rows.
 
-It is a plain one-shot process that exits `0` on success and `1` on failure, so anything that can run a command on a schedule will do. On a single box, cron:
+It is a plain one-shot process that exits `0` on success and `1` on failure, so anything that can run a command on a schedule will do. On a single box without Docker, cron:
 
 ```
 0 3 * * * cd /path/to/cognis/apps/api && /absolute/path/to/node dist/jobs/purgeTrash.js >> /var/log/cognis-purge.log 2>&1

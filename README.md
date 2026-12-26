@@ -18,6 +18,7 @@ Website: [cognis.in](https://cognis.in)
 - [Spend limits](#spend-limits)
 - [Local setup](#local-setup)
 - [Background jobs](#background-jobs)
+- [Deployment](#deployment)
 - [Further reading](#further-reading)
 
 ## What it does
@@ -28,9 +29,9 @@ Website: [cognis.in](https://cognis.in)
 
 **Sharing.** Invite someone to a workspace by email and give them a role. An editor can create and change things, a viewer can only read.
 
-**Trash.** Deleting a folder or a note moves it to the trash rather than removing it. Everything deleted in one action is grouped together, so restoring brings back the whole group. Items older than the retention window are removed permanently by a scheduled job.
+**Trash.** Deleting a folder or a note moves it to the trash rather than removing it. Everything deleted in one action is grouped together, so restoring brings back the whole group. Anyone in the workspace can look through the trash, and owners and editors can restore from it. Items older than the retention window are removed permanently by a scheduled job.
 
-**Realtime updates.** When someone changes something in a workspace you have open, the change is pushed to you over a WebSocket. You never have to refresh.
+**Realtime updates.** When someone changes something in a workspace you have open, the change is pushed to you over a WebSocket. You never have to refresh. If the connection drops, the app catches up on whatever it missed once it is back.
 
 **Chat with your notes.** Start a conversation inside a workspace and ask questions. The assistant answers from the notes in that workspace and tells you which notes it used. Chats are private to whoever created them.
 
@@ -61,11 +62,13 @@ apps/
   landing/      Astro marketing site
 packages/
   database/     Drizzle schema, migrations, database client
+  editor-web/   The CodeMirror markdown editor, bundled to run inside the app
   constants/    Shared constants
   types/        Shared types
   eslint-config/
   typescript-config/
 bruno/          API request collection
+deploy/         Production stack: Docker Compose and Caddy
 docs/           Design documents for each phase
 ```
 
@@ -101,7 +104,7 @@ jobs/           Standalone scripts run outside the server
 
 ### Writing and reading
 
-All changes go through the REST API. After a change is saved, the server broadcasts it over the WebSocket to everyone else in that workspace. Clients only ever read from the socket, they never write to it.
+All changes go through the REST API. After a change is saved, the server broadcasts it over the WebSocket to everyone in that workspace, including whoever made it. Clients only ever read from the socket, they never write to it.
 
 ### Making notes searchable
 
@@ -129,16 +132,18 @@ Trashed notes keep their chunks. That means restoring a note from the trash make
 
 ```
 question
-   -> is this a follow up in an existing conversation?
-        yes -> rewrite it into a standalone question using the recent turns
    -> how much content is in this workspace?
         small -> include every note in full
-        large -> search for the most relevant chunks and include those
-   -> always include the list of note titles in the workspace
+        large -> is this a follow up in an existing conversation?
+                   yes -> rewrite it into a standalone search query
+              -> search for the most relevant chunks and include those
+   -> always include the list of note titles and the recent conversation
    -> send everything to the model
    -> stream the answer back over the WebSocket
    -> save the answer along with the notes it used
 ```
+
+The model itself reports which notes it used, so an answer shows only those as sources rather than everything it was given.
 
 ## API reference
 
@@ -287,6 +292,8 @@ Chat room:
 
 `note:updated` does not carry the note body, since it fires on every autosave. Clients viewing that note reload it when they see the event.
 
+The server forgets which rooms a client was in when its connection drops, and events sent in the meantime are not replayed. After reconnecting, a client has to join its rooms again and refetch what it is showing.
+
 ## Spend limits
 
 AI calls cost money, so every call is recorded and capped. There are two budgets per user, measured over a rolling 24 hours:
@@ -329,6 +336,7 @@ pnpm install
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp packages/database/.env.example packages/database/.env
+cp apps/mobile/.env.example apps/mobile/.env
 ```
 
 Then fill in `apps/api/.env`:
@@ -342,9 +350,13 @@ Then fill in `apps/api/.env`:
 | `OPENAI_API_KEY`       | Required for chat and search                       |
 | `BREVO_API_KEY`        | Required for verification and invite emails        |
 | `EMAIL_FROM_ADDRESS`   | The sender address                                 |
+| `EMAIL_FROM_NAME`      | The sender name                                    |
 | `TRASH_RETENTION_DAYS` | How long trashed items are kept, defaults to 30    |
+| `TRUST_PROXY_HOPS`     | Proxies in front of the API, `0` locally           |
 
 `packages/database/.env` only needs `DATABASE_URL`, matching the one above.
+
+`apps/mobile/.env` only needs `EXPO_PUBLIC_SERVER_URL`, the address the phone reaches the API on. Use this computer's address on your network, like `http://192.168.0.10:5000`, not `localhost`: on a phone that means the phone itself. Set `BETTER_AUTH_URL` to the same address, since the links in verification emails are built from it.
 
 3. Start PostgreSQL.
 
@@ -376,6 +388,21 @@ pnpm --filter @cognis/api embed:dev
 
 Without it, notes are still indexed while the API is running, but anything missed during a restart stays unindexed.
 
+### Running the mobile app
+
+The app uses native modules that Expo Go does not include, so it needs its own development build. Building one takes an [Expo](https://expo.dev) account and the EAS CLI:
+
+```bash
+cd apps/mobile
+eas build --profile development --platform android
+```
+
+Install the APK it produces, start Metro with `pnpm --filter @cognis/mobile dev`, and scan the QR code. The phone and the computer have to be on the same network.
+
+It installs as **Cognis (Dev)**, with its own package name and URL scheme, so it sits next to the released app instead of replacing it. `APP_VARIANT` in `apps/mobile/app.config.ts` is what separates the two.
+
+Changes to TypeScript reach the phone through Metro. A new build is only needed when something native changes: a native dependency, or the app config.
+
 ### Useful commands
 
 | Command                              | What it does                               |
@@ -403,7 +430,13 @@ Two scripts run outside the API process. Starting the server does not start eith
 | Trash purge   | `pnpm --filter @cognis/api purge` | On a schedule, once a day is typical    |
 | Note indexing | `pnpm --filter @cognis/api embed` | Continuously, as a long running service |
 
-Both have `:dev` variants that run from source instead of the build output.
+Both have `:dev` variants that run from source instead of the build output. The production stack in `deploy/` already runs both.
+
+## Deployment
+
+The API, landing page, database and background jobs all run on one server with Docker Compose, behind Caddy. The Android app is an APK attached to a GitHub release, which the landing page's download button points at.
+
+[`deploy/README.md`](./deploy/README.md) covers the first deploy, updating, backups and releasing the app.
 
 ## Further reading
 
@@ -411,5 +444,6 @@ Design documents describing why things are built the way they are:
 
 - [`docs/phase1/doc.md`](./docs/phase1/doc.md) covers auth, workspaces, folders, notes, trash and realtime.
 - [`docs/phase2/doc.md`](./docs/phase2/doc.md) covers chat, search and spend limits.
+- [`docs/phase3/doc.md`](./docs/phase3/doc.md) covers the mobile app.
 
-Each folder also contains the entity relationship diagram in both image and source form.
+The first two folders also contain the entity relationship diagram in both image and source form.

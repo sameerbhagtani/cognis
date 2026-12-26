@@ -1,6 +1,6 @@
 # Cognis — Phase 3 (PRD)
 
-**The mobile frontend.** This is a plan, not a record of what's built — unlike `phase1/doc.md` and `phase2/doc.md`, which describe the backend as it exists. Everything here lives in `apps/mobile` unless noted, and talks to the backend exactly as documented in the root README and phase 1/2 docs. No backend changes are expected to be needed for this phase.
+**The mobile frontend.** This was written as a plan, before the app existed — unlike `phase1/doc.md` and `phase2/doc.md`, which describe the backend as it exists. The app has since been built and released. Sections marked as built, and [After the first release](#after-the-first-release), record what changed along the way; where the rest disagrees with the code, trust the code. Everything here lives in `apps/mobile` unless noted, and talks to the backend exactly as documented in the root README and phase 1/2 docs. No backend changes are expected to be needed for this phase.
 
 ---
 
@@ -44,7 +44,7 @@ The `mobile` branch was merged in with some early screens already built. Audited
 **Out, deliberately deferred:**
 
 - **Workspace administration** — deferred out of the first pass, then built as its own later phase. See below.
-- Trash browsing/restore UI (soft-deletes still happen; there's just no screen to browse or restore them yet).
+- Trash browsing/restore UI — deferred out of the first pass, then built after the first release. See [After the first release](#after-the-first-release).
 - Offline support, local caching, push notifications.
 - Any change to `apps/landing`.
 
@@ -249,6 +249,39 @@ The decision is to **let text scale and fix the layouts that break** — wrappin
 - `isLandscape` appears in exactly one place.
 - At the largest system font size, no row clips its text on any screen.
 - Portrait phone rendering is unchanged — this phase should be invisible in the orientation people actually use.
+
+---
+
+## After the first release
+
+Built once the app was out and in use. None of it needed new API routes.
+
+### Surviving a dropped connection
+
+Socket.IO reconnects by itself, which hides that nothing else recovers. The server forgets a socket's rooms when it drops, and events sent in the meantime are gone, so live updates stopped silently after any blip until the app was restarted.
+
+`lib/socket/client.ts` now owns this. It keeps the set of rooms the app _wants_, rejoins them on every connect, and only then tells listeners to refetch — the other way round leaves a gap where a change reaches neither. `useReconnect` is how a screen or provider hooks in.
+
+- **Socket.IO never retries a refused handshake**, only a failed network. "Too many open connections" is a refusal that clears by itself, since a phone that drops abruptly stays counted for up to 45 seconds, so that one is retried by hand.
+- **A failed refetch keeps what is on screen.** Emptying a list reads as everything having been deleted, which closed the open note.
+- **Unsaved edits are sent again.** With last-write-wins on the server, resending is all the reconciling there is. An edit made offline therefore overwrites one made elsewhere in the meantime.
+- **A chat reply has a silence limit.** Answers are generated inside the API process, so a restart loses one without a word. After 30 seconds of nothing the app checks for the finished reply, then gives up on it and re-enables the composer.
+
+Opening the app with no connection used to land on "Create your workspace", because a list that failed to load is as empty as having none. It now shows a retry screen that clears itself when the connection returns.
+
+### Links
+
+Links in notes and in AI answers open in the browser or whichever app handles them, through `lib/links.ts`. Only web, email and phone links open. A note can be written by anyone in the workspace, so any other scheme is refused rather than handed to whichever app claims it.
+
+In read mode the whole link is tappable. In edit mode only the icon after it is, which is the editor package's behaviour, so that tapping the text still places the cursor.
+
+### Trash
+
+Reached from an icon in the sidebar's Notes mode. One card per delete action, because that is the unit the API restores. Viewers can look but not restore, matching the API. There is no "delete forever": the retention job is the only thing that removes anything permanently.
+
+### Autofill highlight
+
+Android tints any field it autofills yellow. The tint comes from the native theme and is drawn over the input, so no style in the app reaches it. `app.config.ts` clears it in the theme instead.
 
 ---
 

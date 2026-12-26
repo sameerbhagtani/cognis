@@ -14,6 +14,9 @@ The whole production stack runs from `deploy/compose.yaml` on one server with Do
 ## First deploy
 
 1. Point DNS at the server: `A` records for `cognis.in`, `www.cognis.in` and `api.cognis.in`.
+
+    On Cloudflare, set them to **DNS only** (grey cloud). With proxying on, every visitor appears to come from Cloudflare's addresses, and the API's rate limits start counting them as one person. See "Running behind a proxy" in [`docs/phase1/doc.md`](../docs/phase1/doc.md).
+
 2. Open ports 80 and 443 (TCP), and 443 UDP for HTTP/3.
 3. Create the env file:
 
@@ -41,6 +44,26 @@ docker compose up -d --build
 ```
 
 Migrations run automatically before the API restarts.
+
+## Releasing the Android app
+
+The landing page's download button points at the newest GitHub release, so publishing one is all it takes. Nothing here needs redeploying.
+
+1. Raise `version` in `apps/mobile/app.json`. EAS raises Android's own build number by itself.
+2. Build the APK. The production profile already points it at `https://api.cognis.in`:
+
+    ```bash
+    cd apps/mobile
+    eas build --profile production --platform android
+    ```
+
+3. Download it, name it exactly `cognis.apk`, and attach it to a new release:
+
+    ```bash
+    gh release create v1.1.0 cognis.apk --title "Cognis 1.1.0"
+    ```
+
+Always build with the same EAS keystore. Android refuses to install an update signed with a different one over the existing app.
 
 ## Day to day
 
