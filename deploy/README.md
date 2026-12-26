@@ -89,6 +89,17 @@ To update, repeat steps 2 and 3, copying the compose files again if they changed
 
 The API listens on `127.0.0.1` only, so the tunnel is the one way in. Keep it that way: `TRUST_PROXY_HOPS=1` relies on Cloudflare having written the last address in `X-Forwarded-For`. A request that arrives with a forged header still gets the right address from Express, while Better Auth sees two addresses, trusts neither, and puts it in one bucket shared by all such requests.
 
+## The web app
+
+`app.cognis.in` is the mobile app's code built for a browser. Vercel hosts it, whichever way the API is deployed. The API has to be running a version that knows about `WEB_APP_URL` first, with the `compose.yaml` that sets it, or the browser refuses every request.
+
+1. Import the repository in Vercel as a second project, with `apps/mobile` as the root directory. `apps/mobile/vercel.json` holds the build settings, including the API's address, so there is nothing to fill in.
+2. Add `app.cognis.in` as its domain, and the DNS record Vercel asks for.
+
+Every push to `main` redeploys it. Preview deployments load but can't sign in: the API only accepts requests from `app.cognis.in`.
+
+It has to stay on a subdomain of `cognis.in`. The session cookie belongs to `api.cognis.in`, and browsers don't send it along from an unrelated site such as `*.vercel.app`.
+
 ## Releasing the Android app
 
 The landing page's download button points at the newest GitHub release, so publishing one is all it takes. Nothing here needs redeploying.
