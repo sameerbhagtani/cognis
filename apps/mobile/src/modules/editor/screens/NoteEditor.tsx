@@ -17,6 +17,7 @@ import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { ApiClientError } from "@/lib/api";
 import { useDebouncedCallback } from "@/lib/hooks/useDebouncedCallback";
 import { CONTENT_MAX_WIDTH } from "@/lib/hooks/useLayout";
+import { openLink } from "@/lib/links";
 import { useNotes } from "@/lib/notes";
 import { getSocket, useReconnect } from "@/lib/socket";
 import useTheme from "@/lib/theme/useTheme";
@@ -393,6 +394,7 @@ export default function NoteEditor({ noteId }: { noteId: string }) {
                         initialContent={note.content ?? ""}
                         readOnly={readOnly}
                         onChange={onChangeContent}
+                        onLinkPress={(url) => void openLink(url)}
                     />
                 </View>
             </SafeAreaView>

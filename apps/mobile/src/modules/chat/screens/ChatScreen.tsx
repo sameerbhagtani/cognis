@@ -19,6 +19,7 @@ import { ApiClientError } from "@/lib/api";
 import { useChats } from "@/lib/chat";
 import { useNotes } from "@/lib/notes";
 import { CONTENT_MAX_WIDTH } from "@/lib/hooks/useLayout";
+import { openLink } from "@/lib/links";
 import { getSocket, joinChat, leaveChat, useReconnect } from "@/lib/socket";
 import useTheme from "@/lib/theme/useTheme";
 import { fetchChat, sendMessage } from "@/modules/chat/api";
@@ -29,6 +30,16 @@ import type { Theme } from "@cognis/types";
 import type { Message } from "../types";
 
 const MAX_MESSAGE_LENGTH = 4000;
+
+/**
+ * An answer can repeat a link from any note in the workspace, so it goes through
+ * the same check as one tapped in a note. Returning false stops the markdown
+ * package from opening it as well.
+ */
+function onLinkPress(url: string) {
+    void openLink(url);
+    return false;
+}
 
 /**
  * How long a reply may go silent before it's presumed dead. Answers are
@@ -415,7 +426,9 @@ export default function ChatScreen({ chatId }: { chatId: string }) {
                             ]}
                         >
                             {message.role === "assistant" ? (
-                                <Markdown style={markdownStyles}>{message.content}</Markdown>
+                                <Markdown style={markdownStyles} onLinkPress={onLinkPress}>
+                                    {message.content}
+                                </Markdown>
                             ) : (
                                 <Text style={styles.bubbleText}>{message.content}</Text>
                             )}
@@ -434,7 +447,9 @@ export default function ChatScreen({ chatId }: { chatId: string }) {
                                 // Rendered as it arrives. A half-finished `**`
                                 // just shows as literal text until its pair
                                 // lands, which reads better than raw markdown.
-                                <Markdown style={markdownStyles}>{streaming.content}</Markdown>
+                                <Markdown style={markdownStyles} onLinkPress={onLinkPress}>
+                                    {streaming.content}
+                                </Markdown>
                             ) : (
                                 <ActivityIndicator color={theme.foreground} size="small" />
                             )}
