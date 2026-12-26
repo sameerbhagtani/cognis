@@ -63,6 +63,7 @@ function AppShell() {
             <Drawer.Screen name="note/[noteId]" options={{ title: "Note" }} />
             <Drawer.Screen name="chat/index" options={{ title: "AI" }} />
             <Drawer.Screen name="chat/[chatId]" options={{ title: "Chat" }} />
+            <Drawer.Screen name="trash" options={{ title: "Trash" }} />
             <Drawer.Screen name="settings" options={{ title: "Settings" }} />
             <Drawer.Screen name="workspace/[workspaceId]" options={{ title: "Workspace" }} />
             <Drawer.Screen name="create-workspace" options={{ title: "New workspace" }} />

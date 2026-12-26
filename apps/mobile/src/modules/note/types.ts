@@ -2,8 +2,8 @@
  * Mirrors the `note` and `folder` rows the API returns. Timestamps are strings:
  * they arrive as JSON and nothing revives them into Dates.
  *
- * Both carry `deletedAt`/`deletedBatchId`, but list endpoints only ever return
- * live rows - trashed ones are filtered server-side, and there's no trash UI yet.
+ * Both carry `deletedAt`/`deletedBatchId`, which are only ever set on rows from
+ * the trash endpoint - every other list returns live rows alone.
  */
 export type Note = {
     id: string;

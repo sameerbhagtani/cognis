@@ -62,7 +62,7 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
         router.replace(next === "ai" ? "/chat" : "/");
     }
 
-    function navigateTo(path: "/create-workspace" | "/settings") {
+    function navigateTo(path: "/create-workspace" | "/settings" | "/trash") {
         closeDrawer();
         router.push(path);
     }
@@ -111,33 +111,54 @@ export function CustomDrawerContent(props: DrawerContentComponentProps) {
                 )}
             </View>
 
-            {mode === "notes" && canWrite && (
+            {mode === "notes" && (
                 <View style={styles.createRow}>
-                    <Pressable
-                        onPress={() => treeRef.current?.promptNewNote()}
-                        hitSlop={8}
-                        style={({ pressed }) => [
-                            styles.createButton,
-                            { opacity: pressed ? 0.6 : 1 },
-                        ]}
-                    >
-                        <MaterialCommunityIcons
-                            name="note-plus-outline"
-                            size={20}
-                            color={theme.foreground}
-                        />
-                    </Pressable>
+                    {canWrite && (
+                        <>
+                            <Pressable
+                                onPress={() => treeRef.current?.promptNewNote()}
+                                hitSlop={8}
+                                style={({ pressed }) => [
+                                    styles.createButton,
+                                    { opacity: pressed ? 0.6 : 1 },
+                                ]}
+                            >
+                                <MaterialCommunityIcons
+                                    name="note-plus-outline"
+                                    size={20}
+                                    color={theme.foreground}
+                                />
+                            </Pressable>
 
+                            <Pressable
+                                onPress={() => treeRef.current?.promptNewFolder()}
+                                hitSlop={8}
+                                style={({ pressed }) => [
+                                    styles.createButton,
+                                    { opacity: pressed ? 0.6 : 1 },
+                                ]}
+                            >
+                                <MaterialCommunityIcons
+                                    name="folder-plus-outline"
+                                    size={20}
+                                    color={theme.foreground}
+                                />
+                            </Pressable>
+                        </>
+                    )}
+
+                    {/* Viewers get this one: they can look, just not restore. */}
                     <Pressable
-                        onPress={() => treeRef.current?.promptNewFolder()}
+                        onPress={() => navigateTo("/trash")}
                         hitSlop={8}
+                        accessibilityLabel="Trash"
                         style={({ pressed }) => [
                             styles.createButton,
                             { opacity: pressed ? 0.6 : 1 },
                         ]}
                     >
                         <MaterialCommunityIcons
-                            name="folder-plus-outline"
+                            name="trash-can-outline"
                             size={20}
                             color={theme.foreground}
                         />
