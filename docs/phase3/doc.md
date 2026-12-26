@@ -275,6 +275,8 @@ Opening the app with no connection used to land on "Create your workspace", beca
 
 Links in notes and in AI answers open in the browser or whichever app handles them, through `lib/links.ts`. Only web, email and phone links open. A note can be written by anyone in the workspace, so any other scheme is refused rather than handed to whichever app claims it.
 
+Invite emails link to the API, which picks where to go once it's opened: an `intent://` link on Android, opening the app or falling back to the browser without it, and the web app everywhere else. Opened while signed out, `useSignedOutInvite` saves the workspace as the active one, since the router forgets the link when it sends someone to sign in.
+
 In read mode the whole link is tappable. In edit mode only the icon after it is, which is the editor package's behaviour, so that tapping the text still places the cursor.
 
 ### Trash

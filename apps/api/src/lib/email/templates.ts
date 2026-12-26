@@ -88,7 +88,7 @@ export function workspaceInviteEmail({
                 <p><strong>${escapeHtml(invitedByName)}</strong> added you to <strong>${escapeHtml(workspaceName)}</strong> as ${escapeHtml(role)}.</p>
                 <p>${roleNote}</p>
                 <p><a href="${url}" style="color: #2563eb;">Open Cognis</a></p>
-                <p>The link opens the app. Don't have it on this device? <a href="${downloadUrl}" style="color: #2563eb;">Get it here</a>.</p>
+                <p>It opens in the app if you have it on this device, and in your browser if not. You can <a href="${downloadUrl}" style="color: #2563eb;">get the Android app here</a>.</p>
             `,
             "You're receiving this because someone added you to their workspace. If that wasn't expected, ask them to remove you.",
         ),

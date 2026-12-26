@@ -4,6 +4,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { authClient } from "@/lib/auth";
+import { useSignedOutInvite } from "@/lib/hooks/useSignedOutInvite";
 import ThemeProvider from "@/lib/theme/ThemeProvider";
 import useTheme from "@/lib/theme/useTheme";
 import { buildNavigationTheme } from "@/lib/theme/navigationTheme";
@@ -27,6 +28,8 @@ export default function RootLayout() {
         setPrevIsPending(isPending);
         if (!isPending) setHasLoadedOnce(true);
     }
+
+    useSignedOutInvite(hasLoadedOnce ? Boolean(session) : null);
 
     if (!hasLoadedOnce) {
         return null;
