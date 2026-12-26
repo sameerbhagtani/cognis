@@ -1,0 +1,10 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "redirects": [
+        {
+            "source": "/download",
+            "destination": "https://github.com/sameerbhagtani/cognis/releases/latest/download/cognis.apk",
+            "permanent": false
+        }
+    ]
+}
