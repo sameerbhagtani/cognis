@@ -1,5 +1,6 @@
 import { maxOutputTokensFor, streamChatCompletion } from "../../lib/ai/chat.js";
 import { assemblePrompt, type HistoryTurn } from "../../lib/ai/prompt.js";
+import { createSourceMarkerFilter, resolveSourceNumbers } from "../../lib/ai/sources.js";
 import { appendMessage, listMessages } from "../../modules/chat/service.js";
 import { emitToChat } from "../../realtime/emitter.js";
 import { AI_MODELS } from "../config/ai.js";
@@ -60,22 +61,30 @@ export async function generateAssistantReply({
 
         emitToChat(chatId, "chat:message_started", { chatId, messageId: assistantMessageId });
 
+        const marker = createSourceMarkerFilter();
+        let content = "";
+
+        function show(delta: string) {
+            if (!delta) return;
+
+            content += delta;
+            emitToChat(chatId, "chat:token", { chatId, messageId: assistantMessageId, delta });
+        }
+
         const result = await streamChatCompletion({
             messages: prompt.messages,
             maxOutputTokens,
-            onToken: (delta) =>
-                emitToChat(chatId, "chat:token", {
-                    chatId,
-                    messageId: assistantMessageId,
-                    delta,
-                }),
+            onToken: (delta) => show(marker.push(delta)),
         });
+
+        show(marker.finish());
+        content = content.trim();
 
         // The spend is recorded either way — it happened — but an empty answer is
         // not worth keeping in the conversation. The budget gate should have
         // caught this; if something still comes back blank, say so rather than
         // leaving a silent gap in the chat.
-        if (!result.content.trim()) {
+        if (!content) {
             await recordUsage({
                 userId,
                 workspaceId,
@@ -94,14 +103,16 @@ export async function generateAssistantReply({
             return;
         }
 
-        // Cite only what the answer could actually have drawn on.
-        const citedNoteIds = context.citedNoteIds;
+        // What the model says it used, not everything it was shown. Empty when it
+        // used nothing, or was cut off before it could say: showing no source
+        // beats showing a wrong one.
+        const citedNoteIds = resolveSourceNumbers(marker.numbers(), prompt.sourceNoteIds);
 
         await appendMessage({
             id: assistantMessageId,
             chatId,
             role: "assistant",
-            content: result.content,
+            content,
             citedNoteIds,
         });
 
@@ -118,7 +129,7 @@ export async function generateAssistantReply({
         emitToChat(chatId, "chat:message_completed", {
             chatId,
             messageId: assistantMessageId,
-            content: result.content,
+            content,
             citedNoteIds,
             truncated: result.finishReason === "length",
         });

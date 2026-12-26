@@ -1,6 +1,7 @@
 import { CHAT } from "../../shared/config/ai.js";
 import type { ContextSource, WorkspaceContext } from "../../shared/services/retrieval.js";
 import { estimateTokens } from "./chunk.js";
+import { SOURCES_INSTRUCTIONS, SOURCES_REMINDER } from "./sources.js";
 
 export type PromptRole = "system" | "user" | "assistant";
 
@@ -16,7 +17,8 @@ export type HistoryTurn = {
 
 export type AssembledPrompt = {
     messages: PromptMessage[];
-    citedNoteIds: string[];
+    /** The notes the model was shown. Note number 1 in the prompt is index 0. */
+    sourceNoteIds: string[];
     strategy: WorkspaceContext["strategy"];
     estimatedInputTokens: number;
     historyTurnsUsed: number;
@@ -58,8 +60,15 @@ function renderNoteIndex(context: WorkspaceContext): string {
     return `Notes in this workspace:\n${lines}${suffix}`;
 }
 
-function renderSources(sources: ContextSource[]): string {
-    return sources.map((source) => `## ${source.title}\n\n${source.content}`).join("\n\n---\n\n");
+/** Numbered by note rather than by excerpt, so excerpts of one note share one. */
+function renderSources(sources: ContextSource[], sourceNoteIds: string[]): string {
+    return sources
+        .map((source) => {
+            const number = sourceNoteIds.indexOf(source.noteId) + 1;
+
+            return `## [${number}] ${source.title}\n\n${source.content}`;
+        })
+        .join("\n\n---\n\n");
 }
 
 /**
@@ -114,15 +123,19 @@ export function assemblePrompt({
     history: HistoryTurn[];
     question: string;
 }): AssembledPrompt {
+    const sourceNoteIds = [...new Set(context.sources.map((source) => source.noteId))];
+    const hasSources = sourceNoteIds.length > 0;
+
     const systemParts = [
         BASE_INSTRUCTIONS,
         STRATEGY_INSTRUCTIONS[context.strategy],
+        ...(hasSources ? [SOURCES_INSTRUCTIONS] : []),
         renderNoteIndex(context),
     ];
 
-    if (context.strategy === "inline" && context.sources.length > 0) {
+    if (context.strategy === "inline" && hasSources) {
         systemParts.push(
-            `Full contents of every note in this workspace:\n\n${renderSources(context.sources)}`,
+            `Full contents of every note in this workspace:\n\n${renderSources(context.sources, sourceNoteIds)}`,
         );
     }
 
@@ -130,13 +143,15 @@ export function assemblePrompt({
 
     const questionParts: string[] = [];
 
-    if (context.strategy === "retrieved" && context.sources.length > 0) {
+    if (context.strategy === "retrieved" && hasSources) {
         questionParts.push(
-            `Excerpts from this workspace that may be relevant:\n\n${renderSources(context.sources)}`,
+            `Excerpts from this workspace that may be relevant:\n\n${renderSources(context.sources, sourceNoteIds)}`,
         );
     }
 
-    questionParts.push(`Question: ${question}`);
+    questionParts.push(
+        hasSources ? `Question: ${question}\n\n${SOURCES_REMINDER}` : `Question: ${question}`,
+    );
 
     const messages: PromptMessage[] = [
         { role: "system", content: systemParts.join("\n\n") },
@@ -146,7 +161,7 @@ export function assemblePrompt({
 
     return {
         messages,
-        citedNoteIds: context.citedNoteIds,
+        sourceNoteIds,
         strategy: context.strategy,
         estimatedInputTokens: messages.reduce(
             (total, message) => total + estimateTokens(message.content),

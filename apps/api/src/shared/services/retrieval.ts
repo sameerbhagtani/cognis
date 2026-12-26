@@ -29,7 +29,6 @@ export type WorkspaceContext = {
     noteIndex: NoteIndexEntry[];
     noteIndexTruncated: boolean;
     sources: ContextSource[];
-    citedNoteIds: string[];
     /** Tokens spent embedding the question. Zero on the inline path. */
     queryInputTokens: number;
     /** What was actually searched with, once a follow-up has been resolved. */
@@ -186,7 +185,6 @@ export async function buildWorkspaceContext({
             noteIndex: entries,
             noteIndexTruncated: truncated,
             sources,
-            citedNoteIds: [...new Set(sources.map((source) => source.noteId))],
             queryInputTokens: 0,
             searchQueryRewritten: false,
         };
@@ -232,7 +230,6 @@ export async function buildWorkspaceContext({
         noteIndex: entries,
         noteIndexTruncated: truncated,
         sources,
-        citedNoteIds: [...new Set(sources.map((source) => source.noteId))],
         queryInputTokens: inputTokens,
         searchQuery: condensed.question,
         searchQueryRewritten: condensed.rewritten,
