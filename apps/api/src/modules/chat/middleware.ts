@@ -63,7 +63,7 @@ export async function requireChatBudget(req: Request, res: Response, next: NextF
 
     if (verdict.scope === "global") {
         throw ApiError.tooManyRequests(
-            "AI features are temporarily unavailable — the daily limit for everyone has been reached",
+            "AI features are temporarily unavailable. The daily limit for everyone has been reached.",
         );
     }
 

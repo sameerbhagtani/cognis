@@ -111,7 +111,7 @@ export function InviteMemberDialog({
                         <>
                             <Text style={styles.title}>Invite to {workspaceName}</Text>
                             <Text style={styles.hint}>
-                                They need a Cognis account already — invites don&apos;t create one.
+                                They need a Cognis account already. Invites don&apos;t create one.
                             </Text>
 
                             {apiError && (
